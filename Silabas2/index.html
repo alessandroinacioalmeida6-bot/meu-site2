@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jogo de Sílabas com Temas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      padding: 20px;
+    }
+
+    .silaba {
+      padding: 10px 20px;
+      margin: 10px;
+      background-color: rgba(255, 255, 255, 0.9);
+      border: 2px solid #4682b4;
+      border-radius: 8px;
+      display: inline-block;
+      cursor: grab;
+    }
+
+    .slot {
+      width: 100px;
+      height: 60px;
+      margin: 10px;
+      border: 2px dashed #8a2be2;
+      background-color: rgba(255, 255, 255, 0.8);
+      border-radius: 12px;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+      display: inline-block;
+      vertical-align: top;
+    }
+
+    #parabens {
+      display: none;
+      font-size: 32px;
+      color: #4caf50;
+      font-family: 'Pacifico', cursive;
+      margin-top: 30px;
+    }
+
+    #botoes {
+      margin-top: 20px;
+    }
+
+    button, select {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1 id="tituloPalavra">Monte a palavra</h1>
+
+  <!-- Tema -->
+  <div>
+    <label for="temaSelect">Escolha o tema:</label>
+    <select id="temaSelect" onchange="trocarTema()">
+      <option value="formigas">Formigas</option>
+      <option value="praia">Praia</option>
+      <option value="cidade">Cidade</option>
+    </select>
+  </div>
+
+  <!-- Sílabas -->
+  <div id="silabasContainer"></div>
+
+  <!-- Slots -->
+  <div id="slotsContainer"></div>
+
+  <!-- Mensagem -->
+  <div id="parabens">?? Parabéns! Você completou a palavra! ??</div>
+
+  <!-- Botões -->
+  <div id="botoes">
+    <button onclick="resetarJogo()">?? Reiniciar</button>
+  </div>
+
+  <script>
+    const temas = {
+      formigas: {
+        fundo: "fundo_formigas.jpg",
+        palavras: [
+          ["CA", "SA"],
+          ["BO", "LA"],
+          ["PA", "TO"]
+        ]
+      },
+      praia: {
+        fundo: "fundo_praia.jpg",
+        palavras: [
+          ["PEI", "XE"],
+          ["A", "RE", "IA"],
+          ["SO", "L"]
+        ]
+      },
+      cidade: {
+        fundo: "fundo_cidade.jpg",
+        palavras: [
+          ["CA", "RRO"],
+          ["AVI", "ÃO"],
+          ["MU", "RAL"]
+        ]
+      }
+    };
+
+    let palavraAtual = [];
+    let temaAtual = "formigas";
+
+    function trocarTema() {
+      temaAtual = document.getElementById("temaSelect").value;
+      resetarJogo();
+    }
+
+    function embaralhar(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function criarSilabas() {
+      const container = document.getElementById('silabasContainer');
+      container.innerHTML = '';
+      const embaralhadas = embaralhar([...palavraAtual]);
+
+      embaralhadas.forEach((texto, index) => {
+        const div = document.createElement('div');
+        div.className = 'silaba';
+        div.id = `silaba${index}`;
+        div.textContent = texto;
+        div.setAttribute('data-texto', texto);
+        div.draggable = true;
+
+        div.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/plain', e.target.id);
+        });
+
+        container.appendChild(div);
+      });
+    }
+
+    function prepararSlots() {
+      const container = document.getElementById('slotsContainer');
+      container.innerHTML = '';
+
+      palavraAtual.forEach((_, index) => {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        slot.id = `slot${index}`;
+
+        slot.addEventListener('dragover', e => e.preventDefault());
+
+        slot.addEventListener('drop', e => {
+          e.preventDefault();
+          const data = e.dataTransfer.getData('text/plain');
+          const elemento = document.getElementById(data);
+
+          if (slot.children.length === 0) {
+            slot.appendChild(elemento);
+            verificar();
+          }
+        });
+
+        container.appendChild(slot);
+      });
+    }
+
+    function verificar() {
+      let correta = true;
+      palavraAtual.forEach((esperada, index) => {
+        const slot = document.getElementById(`slot${index}`);
+        const filho = slot.children[0];
+        if (!filho || filho.getAttribute('data-texto') !== esperada) {
+          correta = false;
+        }
+      });
+
+      if (correta) {
+        document.getElementById('parabens').style.display = 'block';
+      }
+    }
+
+    function resetarJogo() {
+      document.getElementById('parabens').style.display = 'none';
+
+      const tema = temas[temaAtual];
+      palavraAtual = tema.palavras[Math.floor(Math.random() * tema.palavras.length)];
+
+      document.body.style.backgroundImage = `url('${tema.fundo}')`;
+      document.getElementById('tituloPalavra').textContent = "Monte a palavra: " + palavraAtual.join("-");
+
+      criarSilabas();
+      prepararSlots();
+    }
+
+    window.onload = resetarJogo;
+  </script>
+
+</body>
+</html>
